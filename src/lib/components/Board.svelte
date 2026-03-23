@@ -38,12 +38,21 @@
 				</button>
 			{/if}
 
-			{#each board.chain as placed (placed.domino.id)}
+			{#each board.chain as placed, i (placed.domino.id)}
+				{@const needsFlip = (() => {
+					if (placed.domino.isDouble) return false;
+					if (placed.end === 'left') {
+						return placed.exposedEnd === placed.domino.high;
+					} else {
+						return placed.exposedEnd === placed.domino.low;
+					}
+				})()}
 				<div class="placed-tile">
 					<Tile
 						domino={placed.domino}
 						size="board"
 						vertical={placed.domino.isDouble}
+						flipped={needsFlip}
 					/>
 				</div>
 			{/each}

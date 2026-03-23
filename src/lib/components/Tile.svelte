@@ -6,14 +6,22 @@
 		size = 'hand',
 		selected = false,
 		highlighted = false,
-		vertical = false
+		vertical = false,
+		flipped = false
 	}: {
 		domino?: Domino | null;
 		size?: 'hand' | 'board';
 		selected?: boolean;
 		highlighted?: boolean;
 		vertical?: boolean;
+		flipped?: boolean;
 	} = $props();
+
+	// When flipped, swap which half renders first vs second
+	// Normal: first=low, second=high
+	// Flipped: first=high, second=low
+	const firstPip = $derived(domino ? (flipped ? domino.high : domino.low) : 0);
+	const secondPip = $derived(domino ? (flipped ? domino.low : domino.high) : 0);
 
 	// Pip positions for values 0-6 on a half-tile (3x3 grid)
 	const pipPositions: Record<number, [number, number][]> = {
@@ -87,8 +95,8 @@
 			<line x1="38" y1="4" x2="38" y2="36" stroke="#999" stroke-width="1" />
 		{/if}
 
-		<!-- Pips for first half (low) -->
-		{#each pipPositions[domino.low] as [px, py]}
+		<!-- Pips for first half (left or top) -->
+		{#each pipPositions[firstPip] as [px, py]}
 			<circle
 				cx={8 + px * 10}
 				cy={8 + py * 10}
@@ -97,8 +105,8 @@
 			/>
 		{/each}
 
-		<!-- Pips for second half (high) -->
-		{#each pipPositions[domino.high] as [px, py]}
+		<!-- Pips for second half (right or bottom) -->
+		{#each pipPositions[secondPip] as [px, py]}
 			<circle
 				cx={vertical ? 8 + px * 10 : 46 + px * 10}
 				cy={vertical ? 46 + py * 10 : 8 + py * 10}
