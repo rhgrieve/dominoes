@@ -13,6 +13,9 @@ importers:
       '@domino/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      spacetimedb:
+        specifier: ^2.0.0
+        version: 2.0.4(svelte@5.55.0)
     devDependencies:
       '@sveltejs/adapter-auto':
         specifier: ^7.0.0
