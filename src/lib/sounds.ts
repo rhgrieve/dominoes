@@ -25,17 +25,13 @@ export async function initSounds(): Promise<void> {
 
 		buffers = await Promise.all(promises);
 		loaded = true;
-		console.log(`[sounds] Loaded ${buffers.length} samples`);
 	} catch (e) {
-		console.error('[sounds] Failed to load:', e);
+		console.warn('[sounds] Failed to load:', e);
 	}
 }
 
 export function playPlaceSound() {
-	if (!ctx || !loaded || buffers.length === 0) {
-		console.warn('[sounds] Not ready:', { ctx: !!ctx, loaded, buffers: buffers.length });
-		return;
-	}
+	if (!ctx || !loaded || buffers.length === 0) return;
 
 	if (ctx.state === 'suspended') {
 		ctx.resume();
