@@ -4,13 +4,15 @@
 
 Real-time online multiplayer for the domino game using SpacetimeDB 2.0. Players create or join rooms via 6-character codes, play against humans and/or AI bots, with server-authoritative game logic. The existing game engine is extracted into a shared package used by both the client (for local/AI play) and the SpacetimeDB module (for multiplayer).
 
+Both Block and Draw variants are supported. The draw variant (draw from boneyard when you can't play, until you can or boneyard is empty) is already implemented in the engine — see `src/lib/engine/game.ts` and `src/lib/engine/moves.ts` in the current codebase.
+
 ## Architecture
 
 ### Shared Engine Package
 
 The existing engine (`types.ts`, `tiles.ts`, `moves.ts`, `game.ts`, `scoring.ts`) is extracted into a workspace package (`packages/engine/`). Both the SvelteKit app and SpacetimeDB module import from `@domino/engine`. The engine remains pure — no framework or database dependencies.
 
-AI code (`easy.ts`, `medium.ts`, `hard.ts`, `ai.ts`) is duplicated into the SpacetimeDB module for server-side AI (disconnect takeover and bot fill). AI only depends on engine types.
+AI code (`easy.ts`, `medium.ts`, `hard.ts`) is duplicated into the SpacetimeDB module for server-side AI (disconnect takeover and bot fill). AI only depends on engine types. Duplication is necessary because SpacetimeDB compiles modules to WASM — the module can import the shared engine package, but the AI needs to live inside the module to run server-side. Drift risk is low since AI strategies are stable and only depend on the engine interface.
 
 ### SpacetimeDB Module
 
@@ -58,7 +60,7 @@ SvelteKit app gains a multiplayer mode. Uses the SpacetimeDB TypeScript SDK to c
 | Column | Type | Notes |
 |--------|------|-------|
 | room_code | string | FK to room |
-| seq | u64 | Auto-increment per room |
+| seq | u64 | Primary key, auto-increment |
 | event_type | string | 'play' \| 'draw' \| 'pass' \| 'round_end' \| 'game_over' |
 | seat | u8 | Who acted |
 | data_json | string | Tile played, end, scores, etc. |
@@ -136,6 +138,10 @@ All tables are public (readable by subscribed clients). Writes happen only via r
 **`client_disconnected`**
 - Marks connected = false in room_player
 - If it's their turn in an active game: schedules ai_turn
+
+**`cleanup_stale_rooms`** (scheduled, runs periodically)
+- Removes rooms in 'finished' status older than 1 hour
+- Removes rooms in 'waiting' status where host disconnected over 5 minutes ago
 
 ## Client Integration
 
