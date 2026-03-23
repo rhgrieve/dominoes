@@ -87,6 +87,7 @@
 	// Watch for room status change to transition lobby -> playing
 	$effect(() => {
 		if (mode === 'lobby' && mpRoom && mpRoom.status === 'playing') {
+			startMusic();
 			mode = 'multiplayer-playing';
 		}
 	});
@@ -365,7 +366,8 @@
 	}
 
 	function goBackToMainMenu() {
-		if (mode === 'multiplayer-menu' || mode === 'create' || mode === 'join') {
+		stopMusic();
+		if (mode === 'multiplayer-menu' || mode === 'create' || mode === 'join' || mode === 'multiplayer-playing' || mode === 'lobby') {
 			disconnect();
 			mpCleanup();
 		}
