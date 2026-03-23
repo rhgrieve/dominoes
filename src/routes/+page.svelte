@@ -34,8 +34,8 @@
 	);
 
 	let canPlay = $derived(validMoves.some((m) => m.type === 'play'));
-	let playMoveCount = $derived(validMoves.filter((m) => m.type === 'play').length);
-	let showHintButton = $derived(canPlay && playMoveCount > 1);
+	let playableTileCount = $derived(new Set(validMoves.filter((m) => m.type === 'play').map((m) => (m as PlayMove).domino.id)).size);
+	let showHintButton = $derived(canPlay && playableTileCount > 1);
 	let hintTile = $derived(hint ? hint.move.domino : null);
 	let hintEnd = $derived(hint ? hint.move.end : null);
 
