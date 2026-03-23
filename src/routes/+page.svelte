@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { gameStore } from '$lib/stores/game-store';
 	import { getValidMoves } from '$lib/engine/game';
-	import { hardStrategy } from '$lib/ai/hard';
+	import { getHint, type HintResult } from '$lib/ai/hard';
 	import type { Domino, BoardEnd, GameConfig, PlayMove } from '$lib/engine/types';
 
 	import Menu from '$lib/components/Menu.svelte';
@@ -19,7 +19,7 @@
 	let lastConfig = $state<GameConfig | null>(null);
 	let readyForTurn = $state(true);
 	let prevHumanIndex = $state(-1);
-	let hintMove = $state<PlayMove | null>(null);
+	let hint = $state<HintResult | null>(null);
 
 	// Subscribe to the game store
 	let state = $derived($gameStore);
@@ -36,8 +36,8 @@
 	let canPlay = $derived(validMoves.some((m) => m.type === 'play'));
 	let playMoveCount = $derived(validMoves.filter((m) => m.type === 'play').length);
 	let showHintButton = $derived(canPlay && playMoveCount > 1);
-	let hintTile = $derived(hintMove ? hintMove.domino : null);
-	let hintEnd = $derived(hintMove ? hintMove.end : null);
+	let hintTile = $derived(hint ? hint.move.domino : null);
+	let hintEnd = $derived(hint ? hint.move.end : null);
 
 	let validEnds = $derived<BoardEnd[]>((() => {
 		if (!selectedTile || !state) return [];
@@ -102,20 +102,16 @@
 		if (!selectedTile) return;
 		gameStore.makeMove({ type: 'play', domino: selectedTile, end });
 		selectedTile = null;
-		hintMove = null;
+		hint = null;
 	}
 
 	function handleHint() {
 		if (!state || !isCurrentHuman) return;
-		if (hintMove) {
-			// Toggle off
-			hintMove = null;
+		if (hint) {
+			hint = null;
 			return;
 		}
-		const move = hardStrategy(state, state.currentPlayerIndex);
-		if (move.type === 'play') {
-			hintMove = move;
-		}
+		hint = getHint(state, state.currentPlayerIndex);
 	}
 
 	function handlePass() {
@@ -195,10 +191,18 @@
 				isHuman={isCurrentHuman}
 				{canPlay}
 				{showHintButton}
-				hintActive={hintMove !== null}
+				hintActive={hint !== null}
 				onPass={handlePass}
 				onHint={handleHint}
 			/>
+		{/if}
+
+		{#if hint}
+			<div class="hint-panel">
+				{#each hint.reasons as reason}
+					<p class="hint-reason">{reason}</p>
+				{/each}
+			</div>
 		{/if}
 
 		{#if isCurrentHuman && readyForTurn}
@@ -232,6 +236,32 @@
 		justify-content: center;
 		gap: 40px;
 		padding: 12px 20px;
+	}
+
+	.hint-panel {
+		background: rgba(0, 0, 0, 0.35);
+		border: 1px solid rgba(212, 168, 67, 0.3);
+		border-radius: 8px;
+		margin: 0 20px;
+		padding: 10px 16px;
+		max-width: 500px;
+		align-self: center;
+	}
+
+	.hint-reason {
+		color: #e8dcc8;
+		font-size: 13px;
+		margin: 0;
+		padding: 4px 0;
+		line-height: 1.4;
+	}
+
+	.hint-reason:last-child {
+		color: #d4a843;
+		font-weight: bold;
+		padding-top: 8px;
+		border-top: 1px solid rgba(255, 255, 255, 0.1);
+		margin-top: 4px;
 	}
 
 	@media (max-width: 480px) {
