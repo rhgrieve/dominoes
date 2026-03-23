@@ -8,8 +8,8 @@ import { scoreRound } from './scoring';
 // Re-export from moves for convenience
 export { getValidMoves, getPlayMoves } from './moves';
 
-export function createGame(config: GameConfig): GameState {
-	const shuffled = shuffleTiles(DOUBLE_SIX_SET);
+export function createGame(config: GameConfig, random?: () => number): GameState {
+	const shuffled = shuffleTiles(DOUBLE_SIX_SET, random);
 	const { hands, remaining } = dealTiles(shuffled, config.players.length);
 
 	const players: Player[] = config.players.map((p, i) => ({
@@ -149,8 +149,8 @@ export function isBlocked(state: GameState): boolean {
 	return state.consecutivePasses >= state.players.length;
 }
 
-export function startNextRound(state: GameState): GameState {
-	const shuffled = shuffleTiles(DOUBLE_SIX_SET);
+export function startNextRound(state: GameState, random?: () => number): GameState {
+	const shuffled = shuffleTiles(DOUBLE_SIX_SET, random);
 	const { hands, remaining } = dealTiles(shuffled, state.players.length);
 
 	const newPlayers = state.players.map((p, i) => ({ ...p, hand: hands[i] }));

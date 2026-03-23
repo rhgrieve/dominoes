@@ -309,7 +309,7 @@ export const start_game = spacetimedb.reducer(
       })),
     };
 
-    const gameState = createGame(config);
+    const gameState = createGame(config, ctx.random);
 
     ctx.db.game_state.insert({
       room_code: code,

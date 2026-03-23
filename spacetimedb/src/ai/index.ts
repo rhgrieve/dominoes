@@ -7,17 +7,16 @@ import { hardStrategy } from './hard';
 /**
  * Get the AI's move. In draw mode, draws tiles first until playable.
  * Returns the final move and the state after any draws.
- * Pass `randomFn` as `ctx.random` in SpacetimeDB reducers (Math.random is forbidden).
+ * `randomFn` must be ctx.random (Math.random is forbidden in SpacetimeDB).
  */
 export function getServerAIMove(
   state: GameState,
   playerIndex: number,
   difficulty: AIDifficulty,
-  randomFn: () => number = Math.random,
+  randomFn: () => number,
 ): { move: Move; stateAfterDraws: GameState } {
   let currentState = state;
 
-  // In draw mode, draw until we can play or boneyard is empty
   if (state.variant === 'draw') {
     while (true) {
       const plays = getPlayMoves(currentState, playerIndex);
