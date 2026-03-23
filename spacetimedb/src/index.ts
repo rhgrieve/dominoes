@@ -328,7 +328,7 @@ export const start_game = spacetimedb.reducer(
       ctx.db.ai_turn_schedule.insert({
         id: 0n,
         room_code: code,
-        scheduled_at: ScheduleAt.interval(500n), // 500ms delay
+        scheduled_at: ScheduleAt.interval(500_000n), // 500ms
       });
     }
 
@@ -338,7 +338,7 @@ export const start_game = spacetimedb.reducer(
         id: 0n,
         room_code: code,
         expected_seat: gameState.currentPlayerIndex,
-        scheduled_at: ScheduleAt.interval(BigInt(rm.turn_timer) * 1000n),
+        scheduled_at: ScheduleAt.interval(BigInt(rm.turn_timer) * 1_000_000n),
       });
     }
   }
@@ -440,7 +440,7 @@ export const make_move = spacetimedb.reducer(
         ctx.db.ai_turn_schedule.insert({
           id: 0n,
           room_code: code,
-          scheduled_at: ScheduleAt.interval(800n), // 800ms pacing
+          scheduled_at: ScheduleAt.interval(800_000n), // 800ms
         });
       }
 
@@ -450,7 +450,7 @@ export const make_move = spacetimedb.reducer(
           id: 0n,
           room_code: code,
           expected_seat: newState.currentPlayerIndex,
-          scheduled_at: ScheduleAt.interval(BigInt(rm.turn_timer) * 1000n),
+          scheduled_at: ScheduleAt.interval(BigInt(rm.turn_timer) * 1_000_000n),
         });
       }
     }
@@ -600,7 +600,7 @@ export const ai_turn_reducer = spacetimedb.reducer(
           id: 0n,
           room_code: arg.room_code,
           expected_seat: newState.currentPlayerIndex,
-          scheduled_at: ScheduleAt.interval(BigInt(rm.turn_timer) * 1000n),
+          scheduled_at: ScheduleAt.interval(BigInt(rm.turn_timer) * 1_000_000n),
         });
       }
     }
@@ -705,7 +705,7 @@ export const cleanup_reducer = spacetimedb.reducer(
     // Reschedule cleanup for next hour
     ctx.db.cleanup_schedule.insert({
       id: 0n,
-      scheduled_at: ScheduleAt.interval(BigInt(ONE_HOUR)),
+      scheduled_at: ScheduleAt.interval(BigInt(ONE_HOUR) * 1000n), // ONE_HOUR is ms, interval is μs
     });
   }
 );
@@ -744,7 +744,7 @@ export const onDisconnect = spacetimedb.clientDisconnected((ctx) => {
           ctx.db.ai_turn_schedule.insert({
             id: 0n,
             room_code: rp.room_code,
-            scheduled_at: ScheduleAt.interval(1000n), // 1s grace period
+            scheduled_at: ScheduleAt.interval(5_000_000n), // 5s grace
           });
         }
       }
@@ -756,6 +756,6 @@ export const onDisconnect = spacetimedb.clientDisconnected((ctx) => {
 export const init = spacetimedb.init((ctx) => {
   ctx.db.cleanup_schedule.insert({
     id: 0n,
-    scheduled_at: ScheduleAt.interval(BigInt(60 * 60 * 1000)), // 1 hour
+    scheduled_at: ScheduleAt.interval(BigInt(60 * 60 * 1_000_000)), // 1 hour
   });
 });

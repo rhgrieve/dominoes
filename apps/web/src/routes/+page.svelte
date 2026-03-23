@@ -381,7 +381,8 @@
 		turnTimer: number; maxPlayers: number; hostName: string;
 	}) {
 		try {
-			// Ensure connected first
+			// Ensure connected and sounds loaded
+			await initSounds();
 			const conn = await connect();
 
 			// Set up listener for the room insert BEFORE calling the reducer
@@ -411,6 +412,7 @@
 
 	async function handleJoinRoom(code: string, name: string) {
 		try {
+			await initSounds();
 			const conn = await connect();
 
 			// Subscribe and set up room state tracking first
