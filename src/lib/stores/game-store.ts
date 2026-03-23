@@ -8,6 +8,7 @@ import { playPlaceSound } from '$lib/sounds';
 export interface AIPlayEvent {
 	playerIndex: number;
 	move: PlayMove;
+	drewCount: number;
 }
 
 function createGameStore() {
@@ -60,21 +61,29 @@ function createGameStore() {
 		const currentPlayer = gameState.players[gameState.currentPlayerIndex];
 		if (currentPlayer.type !== 'ai' || gameState.phase !== 'playing') return;
 
-		const move = await getAIMove(
+		const { move, stateAfterDraws } = await getAIMove(
 			gameState,
 			gameState.currentPlayerIndex,
 			currentPlayer.difficulty!
 		);
 
+		// Count how many tiles AI drew
+		const drewCount = stateAfterDraws.players[gameState.currentPlayerIndex].hand.length
+			- gameState.players[gameState.currentPlayerIndex].hand.length;
+
 		if (move.type === 'play') {
-			// Signal the pending AI move for animation
 			pendingAIMove.set({
 				playerIndex: gameState.currentPlayerIndex,
-				move
+				move,
+				drewCount
 			});
-			// Wait for animation, then apply
 			await new Promise((r) => setTimeout(r, 500));
 			pendingAIMove.set(null);
+		}
+
+		// If AI drew tiles, apply the draws to our state first
+		if (drewCount > 0) {
+			state.set(stateAfterDraws);
 		}
 
 		applyMove(move);

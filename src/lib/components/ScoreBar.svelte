@@ -1,16 +1,20 @@
 <script lang="ts">
-	import type { Player, GameMode } from '$lib/engine/types';
+	import type { Player, GameMode, GameVariant } from '$lib/engine/types';
 
 	let {
 		players,
 		roundNumber,
+		variant = 'block',
 		mode,
-		targetScore
+		targetScore,
+		boneyardCount = 0
 	}: {
 		players: Player[];
 		roundNumber: number;
+		variant?: GameVariant;
 		mode: GameMode;
 		targetScore: number;
+		boneyardCount?: number;
 	} = $props();
 </script>
 
@@ -20,6 +24,9 @@
 			Round {roundNumber} | Target: {targetScore}
 		{:else}
 			Single Round
+		{/if}
+		{#if variant === 'draw'}
+			 | Boneyard: {boneyardCount}
 		{/if}
 	</span>
 	<span class="scores">

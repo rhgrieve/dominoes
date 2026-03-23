@@ -1,5 +1,5 @@
 import type { GameState, Move } from '$lib/engine/types';
-import { getValidMoves } from '$lib/engine/game';
+import { getValidMoves } from '$lib/engine/moves';
 
 export function easyStrategy(state: GameState, playerIndex: number): Move {
 	const moves = getValidMoves(state, playerIndex);

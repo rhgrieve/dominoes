@@ -3,17 +3,21 @@
 		playerName,
 		isHuman,
 		canPlay,
+		canDraw = false,
 		showHintButton = false,
 		hintActive = false,
 		onPass,
+		onDraw,
 		onHint
 	}: {
 		playerName: string;
 		isHuman: boolean;
 		canPlay: boolean;
+		canDraw?: boolean;
 		showHintButton?: boolean;
 		hintActive?: boolean;
 		onPass: () => void;
+		onDraw?: () => void;
 		onHint?: () => void;
 	} = $props();
 </script>
@@ -25,6 +29,9 @@
 			{#if showHintButton}
 				<button class="hint-btn" class:active={hintActive} onclick={onHint}>Hint</button>
 			{/if}
+		{:else if canDraw}
+			<span>{playerName} — no valid moves</span>
+			<button class="pass-btn" onclick={onDraw}>Draw from boneyard</button>
 		{:else}
 			<span>{playerName} — no valid moves</span>
 			<button class="pass-btn" onclick={onPass}>Pass</button>

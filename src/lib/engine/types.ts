@@ -33,6 +33,7 @@ export type AIDifficulty = 'easy' | 'medium' | 'hard';
 export type BoardEnd = 'left' | 'right';
 export type GamePhase = 'menu' | 'playing' | 'round-end' | 'game-over';
 export type GameMode = 'single' | 'multi';
+export type GameVariant = 'block' | 'draw';
 
 export interface Player {
 	readonly id: number;
@@ -65,7 +66,11 @@ export interface PassMove {
 	readonly type: 'pass';
 }
 
-export type Move = PlayMove | PassMove;
+export interface DrawMove {
+	readonly type: 'draw';
+}
+
+export type Move = PlayMove | PassMove | DrawMove;
 
 export interface GameConfig {
 	readonly players: {
@@ -73,6 +78,7 @@ export interface GameConfig {
 		type: PlayerType;
 		difficulty: AIDifficulty | null;
 	}[];
+	readonly variant: GameVariant;
 	readonly mode: GameMode;
 	readonly targetScore: number;
 }
@@ -87,8 +93,10 @@ export interface RoundResult {
 export interface GameState {
 	readonly players: Player[];
 	readonly board: BoardState;
+	readonly boneyard: Domino[];
 	readonly currentPlayerIndex: number;
 	readonly phase: GamePhase;
+	readonly variant: GameVariant;
 	readonly mode: GameMode;
 	readonly targetScore: number;
 	readonly roundNumber: number;

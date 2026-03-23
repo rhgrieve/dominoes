@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { gameStore, type AIPlayEvent } from '$lib/stores/game-store';
-	import { getValidMoves } from '$lib/engine/game';
+	import { getValidMoves } from '$lib/engine/moves';
 	import { getHint, type HintResult } from '$lib/ai/hard';
 	import { initSounds, startMusic, stopMusic } from '$lib/sounds';
 	import type { Domino, BoardEnd, GameConfig, PlayMove } from '$lib/engine/types';
@@ -45,6 +45,7 @@
 	);
 
 	let canPlay = $derived(validMoves.some((m) => m.type === 'play'));
+	let canDraw = $derived(validMoves.some((m) => m.type === 'draw'));
 	let playableTileCount = $derived(new Set(validMoves.filter((m) => m.type === 'play').map((m) => (m as PlayMove).domino.id)).size);
 	let showHintButton = $derived(canPlay && playableTileCount > 1);
 	let hintTile = $derived(hint ? hint.move.domino : null);
@@ -163,6 +164,11 @@
 		hint = getHint(state, state.currentPlayerIndex);
 	}
 
+	function handleDraw() {
+		gameStore.makeMove({ type: 'draw' });
+		selectedTile = null;
+	}
+
 	function handlePass() {
 		gameStore.makeMove({ type: 'pass' });
 		selectedTile = null;
@@ -250,9 +256,11 @@
 				playerName={currentPlayer.name}
 				isHuman={isCurrentHuman}
 				{canPlay}
+				{canDraw}
 				{showHintButton}
 				hintActive={hint !== null}
 				onPass={handlePass}
+				onDraw={handleDraw}
 				onHint={handleHint}
 			/>
 		{/if}
@@ -280,8 +288,10 @@
 		<ScoreBar
 			players={state.players}
 			roundNumber={state.roundNumber}
+			variant={state.variant}
 			mode={state.mode}
 			targetScore={state.targetScore}
+			boneyardCount={state.boneyard.length}
 		/>
 	</div>
 
@@ -289,7 +299,9 @@
 	{#if aiEvent}
 		{@const aiPlayer = state.players[aiEvent.playerIndex]}
 		<div class="ai-move-overlay">
-			<div class="ai-move-label">{aiPlayer.name} plays</div>
+			<div class="ai-move-label">
+				{aiPlayer.name}{aiEvent.drewCount > 0 ? ` drew ${aiEvent.drewCount} and` : ''} plays
+			</div>
 			<div class="ai-move-tile">
 				<Tile domino={aiEvent.move.domino} size="hand" />
 			</div>

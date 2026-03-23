@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { GameConfig, PlayerType, AIDifficulty, GameMode } from '$lib/engine/types';
+	import type { GameConfig, PlayerType, AIDifficulty, GameMode, GameVariant } from '$lib/engine/types';
 
 	let {
 		onStart
@@ -7,6 +7,7 @@
 		onStart: (config: GameConfig) => void;
 	} = $props();
 
+	let variant = $state<GameVariant>('block');
 	let playerCount = $state(2);
 	let mode = $state<GameMode>('single');
 	let targetScore = $state(100);
@@ -33,6 +34,7 @@
 				type: p.type,
 				difficulty: p.type === 'ai' ? p.difficulty : null
 			})),
+			variant,
 			mode,
 			targetScore: mode === 'multi' ? targetScore : 0
 		};
@@ -42,7 +44,34 @@
 
 <div class="menu">
 	<h1>Dominoes</h1>
-	<p class="subtitle">Block Dominoes</p>
+	<p class="subtitle">{variant === 'block' ? 'Block' : 'Draw'} Dominoes</p>
+
+	<div class="section">
+		<label class="label">Variant</label>
+		<div class="mode-toggle">
+			<button
+				class="mode-btn"
+				class:active={variant === 'block'}
+				onclick={() => (variant = 'block')}
+			>
+				Block
+			</button>
+			<button
+				class="mode-btn"
+				class:active={variant === 'draw'}
+				onclick={() => (variant = 'draw')}
+			>
+				Draw
+			</button>
+		</div>
+		<p class="variant-desc">
+			{#if variant === 'block'}
+				Can't play? Pass your turn.
+			{:else}
+				Can't play? Draw from the boneyard until you can.
+			{/if}
+		</p>
+	</div>
 
 	<div class="section">
 		<label class="label">Players</label>
@@ -131,6 +160,13 @@
 		font-size: 16px;
 		opacity: 0.6;
 		margin-bottom: 40px;
+	}
+
+	.variant-desc {
+		font-size: 13px;
+		opacity: 0.5;
+		margin-top: 8px;
+		font-style: italic;
 	}
 
 	.section {

@@ -9,7 +9,8 @@ const twoPlayerConfig: GameConfig = {
 		{ name: 'Bob', type: 'ai', difficulty: 'easy' }
 	],
 	mode: 'single',
-	targetScore: 100
+	targetScore: 100,
+	variant: 'block'
 };
 
 describe('createGame', () => {
@@ -82,6 +83,8 @@ function makeTestState(overrides: Partial<GameState> = {}): GameState {
 		consecutivePasses: 0,
 		roundResult: null,
 		winnerId: null,
+		boneyard: [],
+		variant: 'block',
 		...overrides
 	};
 }

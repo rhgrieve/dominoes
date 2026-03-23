@@ -22,6 +22,8 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
 		consecutivePasses: 0,
 		roundResult: null,
 		winnerId: null,
+		boneyard: [],
+		variant: 'block',
 		...overrides
 	};
 }

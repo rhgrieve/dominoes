@@ -1,13 +1,16 @@
 import type {
-	Domino, GameConfig, GameState, Move, Player, BoardState, PlacedTile, PlayMove
+	GameConfig, GameState, Move, Player, BoardState, PlacedTile, PlayMove
 } from './types';
 import { DOUBLE_SIX_SET } from './types';
 import { shuffleTiles, dealTiles } from './tiles';
 import { scoreRound } from './scoring';
 
+// Re-export from moves for convenience
+export { getValidMoves, getPlayMoves } from './moves';
+
 export function createGame(config: GameConfig): GameState {
 	const shuffled = shuffleTiles(DOUBLE_SIX_SET);
-	const { hands } = dealTiles(shuffled, config.players.length);
+	const { hands, remaining } = dealTiles(shuffled, config.players.length);
 
 	const players: Player[] = config.players.map((p, i) => ({
 		id: i, name: p.name, type: p.type, difficulty: p.difficulty,
@@ -19,8 +22,10 @@ export function createGame(config: GameConfig): GameState {
 	return {
 		players,
 		board: { chain: [], leftEnd: null, rightEnd: null },
+		boneyard: remaining,
 		currentPlayerIndex: startingIndex,
 		phase: 'playing',
+		variant: config.variant,
 		mode: config.mode,
 		targetScore: config.targetScore,
 		roundNumber: 1,
@@ -60,41 +65,6 @@ function findStartingPlayer(players: Player[]): number {
 	return bestIndex;
 }
 
-function dominoMatchesEnd(domino: Domino, end: number): boolean {
-	return domino.high === end || domino.low === end;
-}
-
-export function getValidMoves(state: GameState, playerIndex: number): Move[] {
-	const player = state.players[playerIndex];
-	const { leftEnd, rightEnd } = state.board;
-
-	if (leftEnd === null || rightEnd === null) {
-		return player.hand.map((domino) => ({
-			type: 'play' as const, domino, end: 'left' as const
-		}));
-	}
-
-	const moves: Move[] = [];
-
-	for (const domino of player.hand) {
-		if (dominoMatchesEnd(domino, leftEnd)) {
-			moves.push({ type: 'play', domino, end: 'left' });
-		}
-		if (dominoMatchesEnd(domino, rightEnd) && leftEnd !== rightEnd) {
-			moves.push({ type: 'play', domino, end: 'right' });
-		}
-		if (leftEnd === rightEnd && dominoMatchesEnd(domino, leftEnd)) {
-			moves.push({ type: 'play', domino, end: 'right' });
-		}
-	}
-
-	if (moves.length === 0) {
-		moves.push({ type: 'pass' });
-	}
-
-	return moves;
-}
-
 function placeTile(board: BoardState, move: PlayMove): BoardState {
 	const { domino, end } = move;
 	const newChain = [...board.chain];
@@ -120,7 +90,7 @@ function placeTile(board: BoardState, move: PlayMove): BoardState {
 
 export function playMove(state: GameState, move: Move): GameState {
 	const newPlayers = state.players.map((p) => ({ ...p, hand: [...p.hand] }));
-
+	let newBoneyard = [...state.boneyard];
 	let newBoard = state.board;
 	let newConsecutivePasses = state.consecutivePasses;
 
@@ -129,25 +99,40 @@ export function playMove(state: GameState, move: Move): GameState {
 		currentPlayer.hand = currentPlayer.hand.filter((d) => d.id !== move.domino.id);
 		newBoard = placeTile(state.board, move);
 		newConsecutivePasses = 0;
+	} else if (move.type === 'draw') {
+		// Draw from boneyard — tile goes to current player's hand, turn stays
+		const drawn = newBoneyard.shift();
+		if (drawn) {
+			newPlayers[state.currentPlayerIndex].hand.push(drawn);
+		}
+		// Don't advance turn — player keeps drawing or plays
+		return {
+			...state,
+			players: newPlayers,
+			boneyard: newBoneyard
+		};
 	} else {
+		// Pass
 		newConsecutivePasses = state.consecutivePasses + 1;
 	}
 
 	const nextPlayerIndex = (state.currentPlayerIndex + 1) % state.players.length;
 
+	// Check if player went out
 	const currentPlayer = newPlayers[state.currentPlayerIndex];
 	if (move.type === 'play' && currentPlayer.hand.length === 0) {
 		const newState: GameState = {
-			...state, players: newPlayers, board: newBoard,
+			...state, players: newPlayers, board: newBoard, boneyard: newBoneyard,
 			currentPlayerIndex: nextPlayerIndex, consecutivePasses: 0
 		};
 		const result = scoreRound(newState, state.currentPlayerIndex);
 		return { ...newState, phase: 'round-end', roundResult: result };
 	}
 
+	// Check if blocked (all players passed)
 	if (newConsecutivePasses >= state.players.length) {
 		const newState: GameState = {
-			...state, players: newPlayers, board: newBoard,
+			...state, players: newPlayers, board: newBoard, boneyard: newBoneyard,
 			currentPlayerIndex: nextPlayerIndex, consecutivePasses: newConsecutivePasses
 		};
 		const result = scoreRound(newState, null);
@@ -155,7 +140,7 @@ export function playMove(state: GameState, move: Move): GameState {
 	}
 
 	return {
-		...state, players: newPlayers, board: newBoard,
+		...state, players: newPlayers, board: newBoard, boneyard: newBoneyard,
 		currentPlayerIndex: nextPlayerIndex, consecutivePasses: newConsecutivePasses
 	};
 }
@@ -166,7 +151,7 @@ export function isBlocked(state: GameState): boolean {
 
 export function startNextRound(state: GameState): GameState {
 	const shuffled = shuffleTiles(DOUBLE_SIX_SET);
-	const { hands } = dealTiles(shuffled, state.players.length);
+	const { hands, remaining } = dealTiles(shuffled, state.players.length);
 
 	const newPlayers = state.players.map((p, i) => ({ ...p, hand: hands[i] }));
 	const startingIndex = findStartingPlayer(newPlayers);
@@ -174,6 +159,7 @@ export function startNextRound(state: GameState): GameState {
 	return {
 		...state, players: newPlayers,
 		board: { chain: [], leftEnd: null, rightEnd: null },
+		boneyard: remaining,
 		currentPlayerIndex: startingIndex, phase: 'playing',
 		roundNumber: state.roundNumber + 1, consecutivePasses: 0, roundResult: null
 	};
