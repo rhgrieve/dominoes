@@ -2,6 +2,7 @@
 	import { gameStore, type AIPlayEvent } from '$lib/stores/game-store';
 	import { getValidMoves } from '$lib/engine/game';
 	import { getHint, type HintResult } from '$lib/ai/hard';
+	import { initSounds } from '$lib/sounds';
 	import type { Domino, BoardEnd, GameConfig, PlayMove } from '$lib/engine/types';
 
 	import Menu from '$lib/components/Menu.svelte';
@@ -99,6 +100,7 @@
 	});
 
 	function handleStart(config: GameConfig) {
+		initSounds();
 		lastConfig = config;
 		prevHumanIndex = -1;
 		readyForTurn = true;
