@@ -3,3 +3,23 @@ node_modules/
 dist/
 .svelte-kit/
 .env
+
+# Output
+.output
+.vercel
+.netlify
+.wrangler
+/build
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env.*
+!.env.example
+!.env.test
+
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
