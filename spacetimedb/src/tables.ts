@@ -1,5 +1,4 @@
 import { table, t } from 'spacetimedb/server';
-import { ScheduleAt } from 'spacetimedb';
 
 // --- Room ---
 export const room = table(
@@ -73,32 +72,6 @@ export const game_event = table(
   }
 );
 
-// --- Scheduled: AI Turn ---
-export const ai_turn_schedule = table(
-  { name: 'ai_turn_schedule', scheduled: (): any => null }, // wired in index.ts
-  {
-    id: t.u64().primaryKey().autoInc(),
-    room_code: t.string(),
-    scheduled_at: t.scheduleAt(),
-  }
-);
-
-// --- Scheduled: Turn Timeout ---
-export const turn_timeout_schedule = table(
-  { name: 'turn_timeout_schedule', scheduled: (): any => null }, // wired in index.ts
-  {
-    id: t.u64().primaryKey().autoInc(),
-    room_code: t.string(),
-    expected_seat: t.u8(),
-    scheduled_at: t.scheduleAt(),
-  }
-);
-
-// --- Scheduled: Room Cleanup ---
-export const cleanup_schedule = table(
-  { name: 'cleanup_schedule', scheduled: (): any => null }, // wired in index.ts
-  {
-    id: t.u64().primaryKey().autoInc(),
-    scheduled_at: t.scheduleAt(),
-  }
-);
+// NOTE: Scheduled tables (ai_turn_schedule, turn_timeout_schedule, cleanup_schedule)
+// are defined in index.ts after their associated reducers, so the `scheduled` option
+// can reference the actual ReducerExport objects.

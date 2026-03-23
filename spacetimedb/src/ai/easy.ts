@@ -1,7 +1,8 @@
 import type { GameState, Move } from '@domino/engine';
 import { getValidMoves } from '@domino/engine';
 
-export function easyStrategy(state: GameState, playerIndex: number): Move {
+// `randomFn` should be ctx.random (SpacetimeDB PRNG) or Math.random for client-side previews.
+export function easyStrategy(state: GameState, playerIndex: number, randomFn: () => number = Math.random): Move {
 	const moves = getValidMoves(state, playerIndex);
 	const playMoves = moves.filter((m) => m.type === 'play');
 
@@ -9,5 +10,5 @@ export function easyStrategy(state: GameState, playerIndex: number): Move {
 		return { type: 'pass' };
 	}
 
-	return playMoves[Math.floor(Math.random() * playMoves.length)];
+	return playMoves[Math.floor(randomFn() * playMoves.length)];
 }

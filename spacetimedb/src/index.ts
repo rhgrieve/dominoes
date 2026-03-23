@@ -1,4 +1,4 @@
-import { schema, t, SenderError } from 'spacetimedb/server';
+import { schema, table, t, SenderError } from 'spacetimedb/server';
 import { ScheduleAt, Identity } from 'spacetimedb';
 import type { GameConfig, GameVariant, GameMode, AIDifficulty } from '@domino/engine';
 import { createGame, getValidMoves, playMove, isGameOver } from '@domino/engine';
@@ -6,8 +6,60 @@ import { generateRoomCode, serializeState, deserializeState, deserializeMove } f
 import { getServerAIMove } from './ai/index';
 import {
   room, room_player, game_state, game_event,
-  ai_turn_schedule, turn_timeout_schedule, cleanup_schedule
 } from './tables';
+
+// --- Scheduled Reducer Forward References ---
+// These let variables are assigned after the reducers are defined below.
+// The `scheduled` closures are called lazily by resolveSchedules() after the
+// full module has evaluated, so TDZ is not a concern at runtime. TypeScript
+// requires `let` (not `const`) to allow reference before textual assignment.
+// eslint-disable-next-line prefer-const
+let _aiTurnReducerRef: any;
+// eslint-disable-next-line prefer-const
+let _turnTimeoutReducerRef: any;
+// eslint-disable-next-line prefer-const
+let _cleanupReducerRef: any;
+
+// --- Scheduled Tables ---
+// Defined here (not in tables.ts) so the `scheduled` option can reference
+// the actual ReducerExport objects. The closures capture the `let` bindings
+// above which are assigned once the reducers are defined.
+
+const ai_turn_schedule = table(
+  {
+    name: 'ai_turn_schedule',
+    scheduled: () => _aiTurnReducerRef,
+  },
+  {
+    id: t.u64().primaryKey().autoInc(),
+    room_code: t.string(),
+    scheduled_at: t.scheduleAt(),
+  }
+);
+
+const turn_timeout_schedule = table(
+  {
+    name: 'turn_timeout_schedule',
+    scheduled: () => _turnTimeoutReducerRef,
+  },
+  {
+    id: t.u64().primaryKey().autoInc(),
+    room_code: t.string(),
+    expected_seat: t.u8(),
+    scheduled_at: t.scheduleAt(),
+  }
+);
+
+const cleanup_schedule = table(
+  {
+    name: 'cleanup_schedule',
+    scheduled: () => _cleanupReducerRef,
+  },
+  {
+    id: t.u64().primaryKey().autoInc(),
+    scheduled_at: t.scheduleAt(),
+  }
+);
 
 // --- Schema ---
 const spacetimedb = schema({
@@ -87,7 +139,7 @@ export const create_room = spacetimedb.reducer(
   (ctx, args) => {
     let code: string;
     do {
-      code = generateRoomCode();
+      code = generateRoomCode(ctx);
     } while (ctx.db.room.code.find(code));
 
     ctx.db.room.insert({
@@ -264,7 +316,7 @@ export const start_game = spacetimedb.reducer(
       state_json: serializeState(gameState),
       current_player_seat: gameState.currentPlayerIndex,
       turn_deadline: rm.turn_timer > 0
-        ? BigInt(Date.now() + rm.turn_timer * 1000)
+        ? BigInt(Number(ctx.timestamp.toMillis()) + rm.turn_timer * 1000)
         : 0n,
     });
 
@@ -377,7 +429,7 @@ export const make_move = spacetimedb.reducer(
       state_json: serializeState(newState),
       current_player_seat: newState.currentPlayerIndex,
       turn_deadline: newState.phase === 'playing' && rm.turn_timer > 0
-        ? BigInt(Date.now() + rm.turn_timer * 1000)
+        ? BigInt(Number(ctx.timestamp.toMillis()) + rm.turn_timer * 1000)
         : 0n,
     });
 
@@ -446,6 +498,8 @@ export const request_draw = spacetimedb.reducer(
 );
 
 // --- Scheduled Reducers ---
+// After defining each reducer, assign to its forward-reference variable so
+// the `scheduled` closure on the table can resolve it.
 
 export const ai_turn_reducer = spacetimedb.reducer(
   { arg: ai_turn_schedule.rowType },
@@ -462,7 +516,7 @@ export const ai_turn_reducer = spacetimedb.reducer(
     if (!current.is_ai && current.connected) return; // Human reconnected
 
     const difficulty = (current.ai_difficulty || 'easy') as AIDifficulty;
-    const { move, stateAfterDraws } = getServerAIMove(state, state.currentPlayerIndex, difficulty);
+    const { move, stateAfterDraws } = getServerAIMove(state, state.currentPlayerIndex, difficulty, ctx.random);
 
     // Apply any draws as events
     const drawCount = stateAfterDraws.players[state.currentPlayerIndex].hand.length
@@ -526,7 +580,7 @@ export const ai_turn_reducer = spacetimedb.reducer(
       state_json: serializeState(newState),
       current_player_seat: newState.currentPlayerIndex,
       turn_deadline: newState.phase === 'playing' && rm.turn_timer > 0
-        ? BigInt(Date.now() + rm.turn_timer * 1000)
+        ? BigInt(Number(ctx.timestamp.toMillis()) + rm.turn_timer * 1000)
         : 0n,
     });
 
@@ -552,6 +606,7 @@ export const ai_turn_reducer = spacetimedb.reducer(
     }
   }
 );
+_aiTurnReducerRef = ai_turn_reducer;
 
 export const turn_timeout_reducer = spacetimedb.reducer(
   { arg: turn_timeout_schedule.rowType },
@@ -565,7 +620,7 @@ export const turn_timeout_reducer = spacetimedb.reducer(
     const state = deserializeState(gs.state_json);
     if (state.phase !== 'playing') return;
 
-    const { move, stateAfterDraws } = getServerAIMove(state, state.currentPlayerIndex, 'hard');
+    const { move, stateAfterDraws } = getServerAIMove(state, state.currentPlayerIndex, 'hard', ctx.random);
     const newState = playMove(stateAfterDraws, move);
 
     const seq = getNextEventSeq(ctx, arg.room_code);
@@ -584,7 +639,7 @@ export const turn_timeout_reducer = spacetimedb.reducer(
       state_json: serializeState(newState),
       current_player_seat: newState.currentPlayerIndex,
       turn_deadline: newState.phase === 'playing' && rm.turn_timer > 0
-        ? BigInt(Date.now() + rm.turn_timer * 1000)
+        ? BigInt(Number(ctx.timestamp.toMillis()) + rm.turn_timer * 1000)
         : 0n,
     });
 
@@ -602,12 +657,13 @@ export const turn_timeout_reducer = spacetimedb.reducer(
     }
   }
 );
+_turnTimeoutReducerRef = turn_timeout_reducer;
 
 export const cleanup_reducer = spacetimedb.reducer(
   { arg: cleanup_schedule.rowType },
   (ctx, { arg }) => {
     // Clean up finished rooms older than 1 hour and stale waiting rooms
-    const now = Date.now();
+    const now = Number(ctx.timestamp.toMillis());
     const ONE_HOUR = 60 * 60 * 1000;
     const FIVE_MIN = 5 * 60 * 1000;
 
@@ -653,6 +709,7 @@ export const cleanup_reducer = spacetimedb.reducer(
     });
   }
 );
+_cleanupReducerRef = cleanup_reducer;
 
 // --- Lifecycle ---
 

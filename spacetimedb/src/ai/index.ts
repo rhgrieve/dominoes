@@ -4,20 +4,16 @@ import { easyStrategy } from './easy';
 import { mediumStrategy } from './medium';
 import { hardStrategy } from './hard';
 
-const strategies: Record<AIDifficulty, (state: GameState, playerIndex: number) => Move> = {
-  easy: easyStrategy,
-  medium: mediumStrategy,
-  hard: hardStrategy,
-};
-
 /**
  * Get the AI's move. In draw mode, draws tiles first until playable.
  * Returns the final move and the state after any draws.
+ * Pass `randomFn` as `ctx.random` in SpacetimeDB reducers (Math.random is forbidden).
  */
 export function getServerAIMove(
   state: GameState,
   playerIndex: number,
-  difficulty: AIDifficulty
+  difficulty: AIDifficulty,
+  randomFn: () => number = Math.random,
 ): { move: Move; stateAfterDraws: GameState } {
   let currentState = state;
 
@@ -30,6 +26,13 @@ export function getServerAIMove(
     }
   }
 
-  const move = strategies[difficulty](currentState, playerIndex);
+  let move: Move;
+  if (difficulty === 'easy') {
+    move = easyStrategy(currentState, playerIndex, randomFn);
+  } else if (difficulty === 'medium') {
+    move = mediumStrategy(currentState, playerIndex);
+  } else {
+    move = hardStrategy(currentState, playerIndex);
+  }
   return { move, stateAfterDraws: currentState };
 }
