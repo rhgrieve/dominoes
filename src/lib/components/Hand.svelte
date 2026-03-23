@@ -7,17 +7,32 @@
 		validMoves,
 		selectedTile = null,
 		hintTile = null,
-		onSelect
+		onSelect,
+		onDragStart,
+		onDragEnd
 	}: {
 		tiles: Domino[];
 		validMoves: Move[];
 		selectedTile?: Domino | null;
 		hintTile?: Domino | null;
 		onSelect: (domino: Domino) => void;
+		onDragStart?: (domino: Domino) => void;
+		onDragEnd?: () => void;
 	} = $props();
 
 	function isPlayable(domino: Domino): boolean {
 		return validMoves.some((m) => m.type === 'play' && m.domino.id === domino.id);
+	}
+
+	function handleDragStart(e: DragEvent, domino: Domino) {
+		if (!isPlayable(domino) || !e.dataTransfer) return;
+		e.dataTransfer.effectAllowed = 'move';
+		e.dataTransfer.setData('text/plain', domino.id);
+		onDragStart?.(domino);
+	}
+
+	function handleDragEnd() {
+		onDragEnd?.();
 	}
 </script>
 
@@ -28,7 +43,10 @@
 			class:playable={isPlayable(domino)}
 			class:unplayable={!isPlayable(domino)}
 			disabled={!isPlayable(domino)}
+			draggable={isPlayable(domino)}
 			onclick={() => onSelect(domino)}
+			ondragstart={(e) => handleDragStart(e, domino)}
+			ondragend={handleDragEnd}
 			aria-label="Domino {domino.low}-{domino.high}"
 		>
 			<Tile {domino} size="hand" selected={selectedTile?.id === domino.id} highlighted={hintTile?.id === domino.id} />
@@ -61,5 +79,13 @@
 
 	.hand-tile.playable:hover {
 		transform: translateY(-4px);
+	}
+
+	.hand-tile.playable[draggable="true"] {
+		cursor: grab;
+	}
+
+	.hand-tile.playable[draggable="true"]:active {
+		cursor: grabbing;
 	}
 </style>

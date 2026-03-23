@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { gameStore } from '$lib/stores/game-store';
+	import { gameStore, type AIPlayEvent } from '$lib/stores/game-store';
 	import { getValidMoves } from '$lib/engine/game';
 	import { getHint, type HintResult } from '$lib/ai/hard';
 	import type { Domino, BoardEnd, GameConfig, PlayMove } from '$lib/engine/types';
@@ -13,20 +13,28 @@
 	import PassPlayScreen from '$lib/components/PassPlayScreen.svelte';
 	import RoundEnd from '$lib/components/RoundEnd.svelte';
 	import GameOver from '$lib/components/GameOver.svelte';
+	import Tile from '$lib/components/Tile.svelte';
 
 	let selectedTile = $state<Domino | null>(null);
+	let draggingTile = $state<Domino | null>(null);
 	let showPassPlay = $state(false);
 	let lastConfig = $state<GameConfig | null>(null);
 	let readyForTurn = $state(true);
 	let prevHumanIndex = $state(-1);
 	let hint = $state<HintResult | null>(null);
+	let lastPlayedId = $state<string | null>(null);
 
-	// Subscribe to the game store
 	let state = $derived($gameStore);
+
+	// Track pending AI move from the store
+	let aiEvent = $state<AIPlayEvent | null>(null);
+	gameStore.pendingAIMove.subscribe((val) => {
+		aiEvent = val;
+	});
+
 	let currentPlayer = $derived(state ? state.players[state.currentPlayerIndex] : null);
 	let isCurrentHuman = $derived(currentPlayer?.type === 'human');
 
-	// Compute valid moves for the current human player
 	let validMoves = $derived(
 		state && isCurrentHuman && readyForTurn
 			? getValidMoves(state, state.currentPlayerIndex)
@@ -50,12 +58,31 @@
 		return ends;
 	})());
 
-	// Other players (not the current player)
+	// Valid ends for the tile being dragged
+	let dragValidEnds = $derived<BoardEnd[]>((() => {
+		if (!draggingTile || !state) return [];
+		const ends: BoardEnd[] = [];
+		for (const m of validMoves) {
+			if (m.type === 'play' && m.domino.id === draggingTile.id) {
+				ends.push(m.end);
+			}
+		}
+		return ends;
+	})());
+
 	let opponents = $derived(
 		state ? state.players.filter((_, i) => i !== state!.currentPlayerIndex) : []
 	);
 
-	// In pass-and-play: detect when turn changes to a different human
+	// Clear lastPlayedId after animation
+	$effect(() => {
+		if (lastPlayedId) {
+			const timer = setTimeout(() => { lastPlayedId = null; }, 500);
+			return () => clearTimeout(timer);
+		}
+	});
+
+	// Pass-and-play detection
 	$effect(() => {
 		if (state && isCurrentHuman && state.phase === 'playing') {
 			const humanPlayers = state.players.filter((p) => p.type === 'human');
@@ -86,7 +113,6 @@
 		}
 		selectedTile = domino;
 
-		// Auto-place if only one valid end
 		const ends: BoardEnd[] = [];
 		for (const m of validMoves) {
 			if (m.type === 'play' && m.domino.id === domino.id) {
@@ -100,8 +126,26 @@
 
 	function handlePlaceAt(end: BoardEnd) {
 		if (!selectedTile) return;
+		lastPlayedId = selectedTile.id;
 		gameStore.makeMove({ type: 'play', domino: selectedTile, end });
 		selectedTile = null;
+		hint = null;
+	}
+
+	function handleDragStart(domino: Domino) {
+		draggingTile = domino;
+		selectedTile = null;
+	}
+
+	function handleDragEnd() {
+		draggingTile = null;
+	}
+
+	function handleDropAt(end: BoardEnd) {
+		if (!draggingTile) return;
+		lastPlayedId = draggingTile.id;
+		gameStore.makeMove({ type: 'play', domino: draggingTile, end });
+		draggingTile = null;
 		hint = null;
 	}
 
@@ -161,7 +205,6 @@
 		onMenu={handleMenu}
 	/>
 {:else}
-	<!-- Playing phase -->
 	{#if showPassPlay && currentPlayer}
 		<PassPlayScreen playerName={currentPlayer.name} onReady={handleReady} />
 	{/if}
@@ -180,9 +223,13 @@
 		<Board
 			board={state.board}
 			{selectedTile}
+			{draggingTile}
 			{validEnds}
+			{dragValidEnds}
 			hintEnd={hintEnd}
+			{lastPlayedId}
 			onPlaceAt={handlePlaceAt}
+			onDropAt={handleDropAt}
 		/>
 
 		{#if currentPlayer}
@@ -212,6 +259,8 @@
 				{selectedTile}
 				{hintTile}
 				onSelect={handleSelectTile}
+				onDragStart={handleDragStart}
+				onDragEnd={handleDragEnd}
 			/>
 		{/if}
 
@@ -222,6 +271,17 @@
 			targetScore={state.targetScore}
 		/>
 	</div>
+
+	<!-- AI move animation overlay -->
+	{#if aiEvent}
+		{@const aiPlayer = state.players[aiEvent.playerIndex]}
+		<div class="ai-move-overlay">
+			<div class="ai-move-label">{aiPlayer.name} plays</div>
+			<div class="ai-move-tile">
+				<Tile domino={aiEvent.move.domino} size="hand" />
+			</div>
+		</div>
+	{/if}
 {/if}
 
 <style>
@@ -262,6 +322,58 @@
 		padding-top: 8px;
 		border-top: 1px solid rgba(255, 255, 255, 0.1);
 		margin-top: 4px;
+	}
+
+	.ai-move-overlay {
+		position: fixed;
+		top: 50%;
+		left: 50%;
+		transform: translate(-50%, -50%);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 12px;
+		z-index: 50;
+		animation: ai-move-in 0.5s ease-out;
+		pointer-events: none;
+	}
+
+	.ai-move-label {
+		color: #e8dcc8;
+		font-size: 14px;
+		background: rgba(0, 0, 0, 0.6);
+		padding: 4px 14px;
+		border-radius: 12px;
+	}
+
+	.ai-move-tile {
+		animation: ai-tile-fly 0.5s ease-out;
+	}
+
+	@keyframes ai-move-in {
+		0% { opacity: 0; }
+		30% { opacity: 1; }
+		80% { opacity: 1; }
+		100% { opacity: 0; }
+	}
+
+	@keyframes ai-tile-fly {
+		0% {
+			transform: scale(0.3) translateY(-60px);
+			opacity: 0;
+		}
+		40% {
+			transform: scale(1.2) translateY(0);
+			opacity: 1;
+		}
+		70% {
+			transform: scale(1) translateY(0);
+			opacity: 1;
+		}
+		100% {
+			transform: scale(0.6) translateY(40px);
+			opacity: 0;
+		}
 	}
 
 	@media (max-width: 480px) {

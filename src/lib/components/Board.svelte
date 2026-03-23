@@ -5,37 +5,83 @@
 	let {
 		board,
 		selectedTile = null,
+		draggingTile = null,
 		validEnds = [],
+		dragValidEnds = [],
 		hintEnd = null,
-		onPlaceAt
+		lastPlayedId = null,
+		onPlaceAt,
+		onDropAt
 	}: {
 		board: BoardState;
 		selectedTile?: Domino | null;
+		draggingTile?: Domino | null;
 		validEnds?: BoardEnd[];
+		dragValidEnds?: BoardEnd[];
 		hintEnd?: BoardEnd | null;
+		lastPlayedId?: string | null;
 		onPlaceAt: (end: BoardEnd) => void;
+		onDropAt?: (end: BoardEnd) => void;
 	} = $props();
 
 	let boardEl: HTMLDivElement;
 
 	$effect(() => {
 		if (board.chain.length && boardEl) {
-			// Auto-scroll to newest tile
 			requestAnimationFrame(() => {
 				boardEl.scrollLeft = boardEl.scrollWidth / 2 - boardEl.clientWidth / 2;
 			});
 		}
 	});
+
+	// Show drop zones when dragging or when a tile is selected
+	let showLeftZone = $derived(
+		(selectedTile && validEnds.includes('left')) ||
+		(draggingTile && dragValidEnds.includes('left'))
+	);
+	let showRightZone = $derived(
+		(selectedTile && validEnds.includes('right')) ||
+		(draggingTile && dragValidEnds.includes('right'))
+	);
+
+	function handleDragOver(e: DragEvent) {
+		e.preventDefault();
+		if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+	}
+
+	function handleDrop(e: DragEvent, end: BoardEnd) {
+		e.preventDefault();
+		onDropAt?.(end);
+	}
 </script>
 
 <div class="board" bind:this={boardEl}>
 	{#if board.chain.length === 0}
-		<div class="empty-board">Play a tile to start</div>
+		{#if showLeftZone}
+			<button
+				class="placement-zone empty-drop"
+				onclick={() => onPlaceAt('left')}
+				ondragover={handleDragOver}
+				ondrop={(e) => handleDrop(e, 'left')}
+				aria-label="Place tile here"
+			>
+				<div class="placement-indicator">Drop here</div>
+			</button>
+		{:else}
+			<div class="empty-board">Play a tile to start</div>
+		{/if}
 	{:else}
 		<div class="chain">
-			<!-- Left end placement/hint zone -->
-			{#if selectedTile && validEnds.includes('left')}
-				<button class="placement-zone" onclick={() => onPlaceAt('left')} aria-label="Place on left end">
+			<!-- Left end zone -->
+			{#if showLeftZone}
+				<button
+					class="placement-zone"
+					class:drag-hover={draggingTile && dragValidEnds.includes('left')}
+					onclick={() => onPlaceAt('left')}
+					ondragover={handleDragOver}
+					ondrop={(e) => handleDrop(e, 'left')}
+					aria-label="Place on left end"
+				>
 					<div class="placement-indicator">+</div>
 				</button>
 			{:else if hintEnd === 'left'}
@@ -53,7 +99,10 @@
 						return placed.exposedEnd === placed.domino.low;
 					}
 				})()}
-				<div class="placed-tile">
+				<div
+					class="placed-tile"
+					class:just-played={lastPlayedId === placed.domino.id}
+				>
 					<Tile
 						domino={placed.domino}
 						size="board"
@@ -63,9 +112,16 @@
 				</div>
 			{/each}
 
-			<!-- Right end placement/hint zone -->
-			{#if selectedTile && validEnds.includes('right')}
-				<button class="placement-zone" onclick={() => onPlaceAt('right')} aria-label="Place on right end">
+			<!-- Right end zone -->
+			{#if showRightZone}
+				<button
+					class="placement-zone"
+					class:drag-hover={draggingTile && dragValidEnds.includes('right')}
+					onclick={() => onPlaceAt('right')}
+					ondragover={handleDragOver}
+					ondrop={(e) => handleDrop(e, 'right')}
+					aria-label="Place on right end"
+				>
 					<div class="placement-indicator">+</div>
 				</button>
 			{:else if hintEnd === 'right'}
@@ -106,6 +162,24 @@
 		flex-shrink: 0;
 	}
 
+	.placed-tile.just-played {
+		animation: tile-appear 0.4s ease-out;
+	}
+
+	@keyframes tile-appear {
+		0% {
+			opacity: 0;
+			transform: scale(0.5) translateY(-30px);
+		}
+		60% {
+			opacity: 1;
+			transform: scale(1.1) translateY(0);
+		}
+		100% {
+			transform: scale(1) translateY(0);
+		}
+	}
+
 	.placement-zone {
 		display: flex;
 		align-items: center;
@@ -117,11 +191,19 @@
 		background: rgba(212, 168, 67, 0.1);
 		cursor: pointer;
 		flex-shrink: 0;
-		transition: background 0.15s ease;
+		transition: all 0.15s ease;
 	}
 
-	.placement-zone:hover {
+	.placement-zone:hover,
+	.placement-zone.drag-hover {
 		background: rgba(212, 168, 67, 0.25);
+		border-color: #e5bc5a;
+		transform: scale(1.05);
+	}
+
+	.empty-drop {
+		width: 120px;
+		height: 80px;
 	}
 
 	.placement-indicator {

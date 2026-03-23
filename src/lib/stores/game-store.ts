@@ -1,11 +1,17 @@
-import { writable } from 'svelte/store';
-import type { GameState, GameConfig, Move } from '$lib/engine/types';
+import { writable, get } from 'svelte/store';
+import type { GameState, GameConfig, Move, PlayMove } from '$lib/engine/types';
 import { createGame, playMove, startNextRound } from '$lib/engine/game';
 import { isGameOver } from '$lib/engine/scoring';
 import { getAIMove } from '$lib/ai/ai';
 
+export interface AIPlayEvent {
+	playerIndex: number;
+	move: PlayMove;
+}
+
 function createGameStore() {
 	const state = writable<GameState | null>(null);
+	const pendingAIMove = writable<AIPlayEvent | null>(null);
 
 	function startGame(config: GameConfig) {
 		const gameState = createGame(config);
@@ -13,19 +19,17 @@ function createGameStore() {
 		maybePlayAI(gameState);
 	}
 
-	function makeMove(move: Move) {
+	function applyMove(move: Move) {
 		state.update((s) => {
 			if (!s || s.phase !== 'playing') return s;
 
 			const newState = playMove(s, move);
 
-			// Apply scores if round ended
 			if (newState.phase === 'round-end' && newState.roundResult) {
 				const result = newState.roundResult;
 				if (result.winnerId !== null) {
 					newState.players[result.winnerId].score += result.points;
 				}
-				// Check if game is over (multi-round)
 				if (isGameOver(newState)) {
 					return {
 						...newState,
@@ -35,13 +39,16 @@ function createGameStore() {
 				}
 			}
 
-			// Trigger AI if next player is AI
 			if (newState.phase === 'playing') {
 				maybePlayAI(newState);
 			}
 
 			return newState;
 		});
+	}
+
+	function makeMove(move: Move) {
+		applyMove(move);
 	}
 
 	async function maybePlayAI(gameState: GameState) {
@@ -53,7 +60,19 @@ function createGameStore() {
 			gameState.currentPlayerIndex,
 			currentPlayer.difficulty!
 		);
-		makeMove(move);
+
+		if (move.type === 'play') {
+			// Signal the pending AI move for animation
+			pendingAIMove.set({
+				playerIndex: gameState.currentPlayerIndex,
+				move
+			});
+			// Wait for animation, then apply
+			await new Promise((r) => setTimeout(r, 500));
+			pendingAIMove.set(null);
+		}
+
+		applyMove(move);
 	}
 
 	function nextRound() {
@@ -75,6 +94,7 @@ function createGameStore() {
 
 	return {
 		subscribe: state.subscribe,
+		pendingAIMove: { subscribe: pendingAIMove.subscribe },
 		startGame,
 		makeMove,
 		nextRound,
