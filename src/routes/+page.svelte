@@ -2,10 +2,11 @@
 	import { gameStore, type AIPlayEvent } from '$lib/stores/game-store';
 	import { getValidMoves } from '$lib/engine/game';
 	import { getHint, type HintResult } from '$lib/ai/hard';
-	import { initSounds } from '$lib/sounds';
+	import { initSounds, startMusic, stopMusic } from '$lib/sounds';
 	import type { Domino, BoardEnd, GameConfig, PlayMove } from '$lib/engine/types';
 
 	import Menu from '$lib/components/Menu.svelte';
+	import SettingsModal from '$lib/components/SettingsModal.svelte';
 	import Board from '$lib/components/Board.svelte';
 	import Hand from '$lib/components/Hand.svelte';
 	import OpponentHand from '$lib/components/OpponentHand.svelte';
@@ -24,6 +25,7 @@
 	let prevHumanIndex = $state(-1);
 	let hint = $state<HintResult | null>(null);
 	let lastPlayedId = $state<string | null>(null);
+	let showSettings = $state(false);
 
 	let state = $derived($gameStore);
 
@@ -101,6 +103,7 @@
 
 	async function handleStart(config: GameConfig) {
 		await initSounds();
+		startMusic();
 		lastConfig = config;
 		prevHumanIndex = -1;
 		readyForTurn = true;
@@ -180,6 +183,7 @@
 
 	function handleMenu() {
 		selectedTile = null;
+		stopMusic();
 		gameStore.resetToMenu();
 	}
 
@@ -212,6 +216,13 @@
 	{/if}
 
 	<div class="game-screen">
+		<button class="settings-btn" onclick={() => showSettings = true} aria-label="Settings">
+			<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+				<circle cx="12" cy="12" r="3"/>
+				<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+			</svg>
+		</button>
+
 		<div class="opponents">
 			{#each opponents as opp (opp.id)}
 				<OpponentHand
@@ -286,11 +297,38 @@
 	{/if}
 {/if}
 
+{#if showSettings}
+	<SettingsModal onClose={() => showSettings = false} />
+{/if}
+
 <style>
 	.game-screen {
 		display: flex;
 		flex-direction: column;
 		height: 100vh;
+		position: relative;
+	}
+
+	.settings-btn {
+		position: absolute;
+		top: 12px;
+		right: 12px;
+		z-index: 10;
+		background: rgba(0, 0, 0, 0.3);
+		border: 1px solid rgba(255, 255, 255, 0.15);
+		border-radius: 8px;
+		padding: 8px;
+		color: #e8dcc8;
+		cursor: pointer;
+		opacity: 0.6;
+		transition: opacity 0.15s ease;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.settings-btn:hover {
+		opacity: 1;
 	}
 
 	.opponents {
