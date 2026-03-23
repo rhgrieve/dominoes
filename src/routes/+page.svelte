@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { gameStore } from '$lib/stores/game-store';
 	import { getValidMoves } from '$lib/engine/game';
-	import type { Domino, BoardEnd, GameConfig } from '$lib/engine/types';
+	import { hardStrategy } from '$lib/ai/hard';
+	import type { Domino, BoardEnd, GameConfig, PlayMove } from '$lib/engine/types';
 
 	import Menu from '$lib/components/Menu.svelte';
 	import Board from '$lib/components/Board.svelte';
@@ -18,6 +19,7 @@
 	let lastConfig = $state<GameConfig | null>(null);
 	let readyForTurn = $state(true);
 	let prevHumanIndex = $state(-1);
+	let hintMove = $state<PlayMove | null>(null);
 
 	// Subscribe to the game store
 	let state = $derived($gameStore);
@@ -32,6 +34,10 @@
 	);
 
 	let canPlay = $derived(validMoves.some((m) => m.type === 'play'));
+	let playMoveCount = $derived(validMoves.filter((m) => m.type === 'play').length);
+	let showHintButton = $derived(canPlay && playMoveCount > 1);
+	let hintTile = $derived(hintMove ? hintMove.domino : null);
+	let hintEnd = $derived(hintMove ? hintMove.end : null);
 
 	let validEnds = $derived<BoardEnd[]>((() => {
 		if (!selectedTile || !state) return [];
@@ -96,6 +102,20 @@
 		if (!selectedTile) return;
 		gameStore.makeMove({ type: 'play', domino: selectedTile, end });
 		selectedTile = null;
+		hintMove = null;
+	}
+
+	function handleHint() {
+		if (!state || !isCurrentHuman) return;
+		if (hintMove) {
+			// Toggle off
+			hintMove = null;
+			return;
+		}
+		const move = hardStrategy(state, state.currentPlayerIndex);
+		if (move.type === 'play') {
+			hintMove = move;
+		}
 	}
 
 	function handlePass() {
@@ -165,6 +185,7 @@
 			board={state.board}
 			{selectedTile}
 			{validEnds}
+			hintEnd={hintEnd}
 			onPlaceAt={handlePlaceAt}
 		/>
 
@@ -173,7 +194,10 @@
 				playerName={currentPlayer.name}
 				isHuman={isCurrentHuman}
 				{canPlay}
+				{showHintButton}
+				hintActive={hintMove !== null}
 				onPass={handlePass}
+				onHint={handleHint}
 			/>
 		{/if}
 
@@ -182,6 +206,7 @@
 				tiles={currentPlayer?.hand ?? []}
 				{validMoves}
 				{selectedTile}
+				{hintTile}
 				onSelect={handleSelectTile}
 			/>
 		{/if}

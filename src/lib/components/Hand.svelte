@@ -6,11 +6,13 @@
 		tiles,
 		validMoves,
 		selectedTile = null,
+		hintTile = null,
 		onSelect
 	}: {
 		tiles: Domino[];
 		validMoves: Move[];
 		selectedTile?: Domino | null;
+		hintTile?: Domino | null;
 		onSelect: (domino: Domino) => void;
 	} = $props();
 
@@ -29,7 +31,7 @@
 			onclick={() => onSelect(domino)}
 			aria-label="Domino {domino.low}-{domino.high}"
 		>
-			<Tile {domino} size="hand" selected={selectedTile?.id === domino.id} />
+			<Tile {domino} size="hand" selected={selectedTile?.id === domino.id} highlighted={hintTile?.id === domino.id} />
 		</button>
 	{/each}
 </div>

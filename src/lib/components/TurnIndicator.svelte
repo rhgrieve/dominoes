@@ -3,19 +3,28 @@
 		playerName,
 		isHuman,
 		canPlay,
-		onPass
+		showHintButton = false,
+		hintActive = false,
+		onPass,
+		onHint
 	}: {
 		playerName: string;
 		isHuman: boolean;
 		canPlay: boolean;
+		showHintButton?: boolean;
+		hintActive?: boolean;
 		onPass: () => void;
+		onHint?: () => void;
 	} = $props();
 </script>
 
 <div class="indicator">
 	{#if isHuman}
 		{#if canPlay}
-			<span>{playerName} — select a tile to play</span>
+			<span>{playerName} — {hintActive ? 'suggested move highlighted' : 'select a tile to play'}</span>
+			{#if showHintButton}
+				<button class="hint-btn" class:active={hintActive} onclick={onHint}>Hint</button>
+			{/if}
 		{:else}
 			<span>{playerName} — no valid moves</span>
 			<button class="pass-btn" onclick={onPass}>Pass</button>
@@ -51,5 +60,26 @@
 
 	.pass-btn:hover {
 		background: #e5bc5a;
+	}
+
+	.hint-btn {
+		background: rgba(255, 255, 255, 0.08);
+		color: #d4a843;
+		border: 1px solid rgba(212, 168, 67, 0.4);
+		padding: 5px 16px;
+		border-radius: 4px;
+		cursor: pointer;
+		font-size: 13px;
+		font-family: Georgia, serif;
+		transition: all 0.15s ease;
+	}
+
+	.hint-btn:hover {
+		background: rgba(212, 168, 67, 0.15);
+	}
+
+	.hint-btn.active {
+		background: rgba(212, 168, 67, 0.2);
+		border-color: #d4a843;
 	}
 </style>

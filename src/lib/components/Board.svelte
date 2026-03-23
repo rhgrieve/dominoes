@@ -6,11 +6,13 @@
 		board,
 		selectedTile = null,
 		validEnds = [],
+		hintEnd = null,
 		onPlaceAt
 	}: {
 		board: BoardState;
 		selectedTile?: Domino | null;
 		validEnds?: BoardEnd[];
+		hintEnd?: BoardEnd | null;
 		onPlaceAt: (end: BoardEnd) => void;
 	} = $props();
 
@@ -31,11 +33,15 @@
 		<div class="empty-board">Play a tile to start</div>
 	{:else}
 		<div class="chain">
-			<!-- Left end placement zone -->
+			<!-- Left end placement/hint zone -->
 			{#if selectedTile && validEnds.includes('left')}
 				<button class="placement-zone" onclick={() => onPlaceAt('left')} aria-label="Place on left end">
 					<div class="placement-indicator">+</div>
 				</button>
+			{:else if hintEnd === 'left'}
+				<div class="hint-zone" aria-label="Hint: play here">
+					<div class="hint-indicator">&#x2190;</div>
+				</div>
 			{/if}
 
 			{#each board.chain as placed, i (placed.domino.id)}
@@ -57,11 +63,15 @@
 				</div>
 			{/each}
 
-			<!-- Right end placement zone -->
+			<!-- Right end placement/hint zone -->
 			{#if selectedTile && validEnds.includes('right')}
 				<button class="placement-zone" onclick={() => onPlaceAt('right')} aria-label="Place on right end">
 					<div class="placement-indicator">+</div>
 				</button>
+			{:else if hintEnd === 'right'}
+				<div class="hint-zone" aria-label="Hint: play here">
+					<div class="hint-indicator">&#x2192;</div>
+				</div>
 			{/if}
 		</div>
 	{/if}
@@ -118,5 +128,28 @@
 		font-size: 24px;
 		color: #d4a843;
 		font-weight: bold;
+	}
+
+	.hint-zone {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 50px;
+		height: 50px;
+		border: 2px solid rgba(212, 168, 67, 0.5);
+		border-radius: 8px;
+		background: rgba(212, 168, 67, 0.08);
+		flex-shrink: 0;
+		animation: hint-pulse 1.5s ease-in-out infinite;
+	}
+
+	.hint-indicator {
+		font-size: 20px;
+		color: #d4a843;
+	}
+
+	@keyframes hint-pulse {
+		0%, 100% { opacity: 0.6; }
+		50% { opacity: 1; }
 	}
 </style>
