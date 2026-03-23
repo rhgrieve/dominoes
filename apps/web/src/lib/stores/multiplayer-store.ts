@@ -2,7 +2,6 @@ import { writable, derived } from 'svelte/store';
 import type { GameState, Move } from '@domino/engine';
 import { getConnection, playerIdentity } from '$lib/multiplayer/connection';
 import { playPlaceSound } from '$lib/sounds';
-import { tables } from '$lib/multiplayer/bindings';
 import type { DbConnection } from '$lib/multiplayer/bindings';
 
 // --- Room State ---
@@ -56,10 +55,10 @@ export function subscribeToRoom(conn: DbConnection, code: string) {
       syncRoomState(conn, code);
     })
     .subscribe([
-      tables.room,
-      tables.room_player,
-      tables.game_state,
-      tables.game_event,
+      'SELECT * FROM room',
+      'SELECT * FROM room_player',
+      'SELECT * FROM game_state',
+      'SELECT * FROM game_event',
     ]);
 
   // Table change callbacks

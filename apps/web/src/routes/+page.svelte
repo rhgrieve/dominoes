@@ -19,7 +19,6 @@
 		cleanup as mpCleanup,
 	} from '$lib/stores/multiplayer-store';
 	import { connect, disconnect, connectionState, playerIdentity } from '$lib/multiplayer/connection';
-	import { tables } from '$lib/multiplayer/bindings';
 	import { getValidMoves } from '@domino/engine';
 	import { getHint, type HintResult } from '$lib/ai/hard';
 	import { initSounds, startMusic, stopMusic } from '$lib/sounds';
@@ -399,7 +398,12 @@
 					// Tables synced — now call the reducer
 					createRoom(config.variant, config.mode, config.targetScore, config.turnTimer, config.maxPlayers, config.hostName);
 				})
-				.subscribe([tables.room, tables.roomPlayer, tables.gameState, tables.gameEvent]);
+				.subscribe([
+					'SELECT * FROM room',
+					'SELECT * FROM room_player',
+					'SELECT * FROM game_state',
+					'SELECT * FROM game_event',
+				]);
 		} catch (err) {
 			console.error('Failed to create room:', err);
 		}
