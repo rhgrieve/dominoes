@@ -2,9 +2,11 @@
 	import type { GameConfig, PlayerType, AIDifficulty, GameMode, GameVariant } from '@domino/engine';
 
 	let {
-		onStart
+		onStart,
+		onBack
 	}: {
 		onStart: (config: GameConfig) => void;
+		onBack?: () => void;
 	} = $props();
 
 	let variant = $state<GameVariant>('block');
@@ -43,6 +45,9 @@
 </script>
 
 <div class="menu">
+	{#if onBack}
+		<button class="back-btn" onclick={onBack}>&larr; Back</button>
+	{/if}
 	<h1>Dominoes</h1>
 	<p class="subtitle">{variant === 'block' ? 'Block' : 'Draw'} Dominoes</p>
 
@@ -157,6 +162,19 @@
 		padding: 40px 20px;
 		color: #e8dcc8;
 		text-align: center;
+	}
+
+	.back-btn {
+		display: block;
+		background: none;
+		border: none;
+		color: #d4a843;
+		font-family: Georgia, serif;
+		font-size: 14px;
+		cursor: pointer;
+		padding: 0;
+		margin-bottom: 16px;
+		text-align: left;
 	}
 
 	h1 {

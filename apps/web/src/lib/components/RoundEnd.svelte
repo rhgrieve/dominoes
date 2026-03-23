@@ -7,7 +7,8 @@
 		isMultiRound,
 		onNextRound,
 		onNewGame,
-		onMenu
+		onMenu,
+		backLabel = 'Back to Menu'
 	}: {
 		result: RoundResult;
 		players: Player[];
@@ -15,6 +16,7 @@
 		onNextRound: () => void;
 		onNewGame: () => void;
 		onMenu: () => void;
+		backLabel?: string;
 	} = $props();
 
 	const winner = $derived(result.winnerId !== null ? players[result.winnerId] : null);
@@ -49,7 +51,7 @@
 				<button class="primary-btn" onclick={onNextRound}>Next Round</button>
 			{/if}
 			<button class="secondary-btn" onclick={onNewGame}>New Game</button>
-			<button class="secondary-btn" onclick={onMenu}>Back to Menu</button>
+			<button class="secondary-btn" onclick={onMenu}>{backLabel}</button>
 		</div>
 	</div>
 </div>
