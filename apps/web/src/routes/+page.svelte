@@ -17,6 +17,7 @@
 		makeMove as mpMakeMove,
 		requestDraw as mpRequestDraw,
 		cleanup as mpCleanup,
+		lastEvent,
 	} from '$lib/stores/multiplayer-store';
 	import { connect, disconnect, connectionState, playerIdentity } from '$lib/multiplayer/connection';
 	import { getValidMoves } from '@domino/engine';
@@ -183,6 +184,16 @@
 		if (lastPlayedId) {
 			const timer = setTimeout(() => { lastPlayedId = null; }, 500);
 			return () => clearTimeout(timer);
+		}
+	});
+
+	// Multiplayer events → drive animations
+	$effect(() => {
+		const evt = $lastEvent;
+		if (!evt || !isMultiplayer) return;
+
+		if (evt.type === 'play' && evt.data?.domino?.id) {
+			lastPlayedId = evt.data.domino.id;
 		}
 	});
 
