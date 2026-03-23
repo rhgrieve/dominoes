@@ -13,6 +13,7 @@ A browser-based block dominoes game with a classic visual style. Supports 2-4 pl
 - **Play:** Players take turns placing a tile that matches one open end of the chain. If a player cannot play, they pass.
 - **Round end:** A player goes out (plays their last tile) or the game is blocked (no player can move).
 - **Scoring:** Round winner gets the sum of all opponents' remaining pips. If blocked, lowest pip count wins. Ties on a block result in no points awarded.
+- **Next round start:** Each round, the player with the highest double starts. If no doubles, highest pip-sum tile starts. This applies regardless of who won the previous round or whether it was a tie.
 - **Game modes:** Single round (one hand, winner goes out or has lowest pips) or multi-round (first to a target score, default 100).
 
 ## Architecture
