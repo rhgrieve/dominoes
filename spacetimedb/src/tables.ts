@@ -23,9 +23,9 @@ export const room_player = table(
     name: 'room_player',
     public: true,
     indexes: [{
-      name: 'idx_room_code',
+      accessor: 'room_code',
       algorithm: 'btree',
-      columns: ['room_code'],
+      columns: ['room_code'] as const,
     }],
   },
   {
@@ -58,9 +58,9 @@ export const game_event = table(
     name: 'game_event',
     public: true,
     indexes: [{
-      name: 'idx_event_room',
+      accessor: 'room_code',
       algorithm: 'btree',
-      columns: ['room_code'],
+      columns: ['room_code'] as const,
     }],
   },
   {
