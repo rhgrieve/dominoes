@@ -1,9 +1,10 @@
 import type { AIDifficulty, GameState, Move } from '$lib/engine/types';
 import { easyStrategy } from './easy';
+import { mediumStrategy } from './medium';
 
 const strategies: Record<AIDifficulty, (state: GameState, playerIndex: number) => Move> = {
 	easy: easyStrategy,
-	medium: easyStrategy, // placeholder until Task 7
+	medium: mediumStrategy,
 	hard: easyStrategy // placeholder until Task 8
 };
 
