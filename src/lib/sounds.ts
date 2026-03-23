@@ -1,7 +1,7 @@
 const SAMPLE_COUNT = 5;
 let buffers: AudioBuffer[] = [];
 let ctx: AudioContext | null = null;
-let lastIndex = -1;
+let recent: number[] = [];
 let loaded = false;
 
 export async function initSounds(): Promise<void> {
@@ -40,8 +40,9 @@ export function playPlaceSound() {
 	let index: number;
 	do {
 		index = Math.floor(Math.random() * SAMPLE_COUNT);
-	} while (index === lastIndex && SAMPLE_COUNT > 1);
-	lastIndex = index;
+	} while (recent.includes(index));
+	recent.push(index);
+	if (recent.length > 2) recent.shift();
 
 	const source = ctx.createBufferSource();
 	source.buffer = buffers[index];
