@@ -99,8 +99,8 @@
 		}
 	});
 
-	function handleStart(config: GameConfig) {
-		initSounds();
+	async function handleStart(config: GameConfig) {
+		await initSounds();
 		lastConfig = config;
 		prevHumanIndex = -1;
 		readyForTurn = true;
