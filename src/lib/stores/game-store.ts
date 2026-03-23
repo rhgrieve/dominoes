@@ -1,6 +1,6 @@
-import { writable, get } from 'svelte/store';
+import { writable } from 'svelte/store';
 import type { GameState, GameConfig, Move } from '$lib/engine/types';
-import { createGame, getValidMoves, playMove, startNextRound } from '$lib/engine/game';
+import { createGame, playMove, startNextRound } from '$lib/engine/game';
 import { isGameOver } from '$lib/engine/scoring';
 import { getAIMove } from '$lib/ai/ai';
 
