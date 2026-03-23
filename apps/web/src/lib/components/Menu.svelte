@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { GameConfig, PlayerType, AIDifficulty, GameMode, GameVariant } from '$lib/engine/types';
+	import type { GameConfig, PlayerType, AIDifficulty, GameMode, GameVariant } from '@domino/engine';
 
 	let {
 		onStart

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { easyStrategy } from '$lib/ai/easy';
-import { createDomino } from '$lib/engine/types';
-import type { GameState } from '$lib/engine/types';
+import { createDomino } from '@domino/engine';
+import type { GameState } from '@domino/engine';
 
 function makeAIState(overrides: Partial<GameState> = {}): GameState {
 	return {

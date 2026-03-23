@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Player, RoundResult } from '$lib/engine/types';
+	import type { Player, RoundResult } from '@domino/engine';
 
 	let {
 		result,

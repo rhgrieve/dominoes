@@ -1,5 +1,5 @@
-import type { GameState, Move, PlayMove } from '$lib/engine/types';
-import { getValidMoves } from '$lib/engine/moves';
+import type { GameState, Move, PlayMove } from '@domino/engine';
+import { getValidMoves } from '@domino/engine';
 
 export function mediumStrategy(state: GameState, playerIndex: number): Move {
 	const moves = getValidMoves(state, playerIndex);

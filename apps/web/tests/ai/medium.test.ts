@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { mediumStrategy } from '$lib/ai/medium';
-import { createDomino } from '$lib/engine/types';
-import type { GameState } from '$lib/engine/types';
+import { createDomino } from '@domino/engine';
+import type { GameState } from '@domino/engine';
 
 function makeState(overrides: Partial<GameState> = {}): GameState {
 	return {

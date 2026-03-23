@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Player } from '$lib/engine/types';
+	import type { Player } from '@domino/engine';
 
 	let {
 		players,

@@ -1,5 +1,5 @@
-import type { AIDifficulty, GameState, Move } from '$lib/engine/types';
-import { getPlayMoves } from '$lib/engine/moves';
+import type { AIDifficulty, GameState, Move } from '@domino/engine';
+import { getPlayMoves } from '@domino/engine';
 import { easyStrategy } from './easy';
 import { mediumStrategy } from './medium';
 import { hardStrategy } from './hard';

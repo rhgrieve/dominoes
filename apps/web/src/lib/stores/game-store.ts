@@ -1,8 +1,6 @@
 import { writable } from 'svelte/store';
-import type { GameState, GameConfig, Move, PlayMove } from '$lib/engine/types';
-import { createGame, playMove, startNextRound } from '$lib/engine/game';
-import { getPlayMoves } from '$lib/engine/moves';
-import { isGameOver } from '$lib/engine/scoring';
+import type { GameState, GameConfig, Move, PlayMove } from '@domino/engine';
+import { createGame, playMove, startNextRound, getPlayMoves, isGameOver } from '@domino/engine';
 import { getAIMove } from '$lib/ai/ai';
 import { playPlaceSound } from '$lib/sounds';
 

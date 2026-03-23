@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Player, GameMode, GameVariant } from '$lib/engine/types';
+	import type { Player, GameMode, GameVariant } from '@domino/engine';
 
 	let {
 		players,

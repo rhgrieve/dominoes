@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Domino, Move } from '$lib/engine/types';
+	import type { Domino, Move } from '@domino/engine';
 	import Tile from './Tile.svelte';
 
 	let {

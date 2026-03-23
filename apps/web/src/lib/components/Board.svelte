@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { BoardState, Domino, BoardEnd } from '$lib/engine/types';
+	import type { BoardState, Domino, BoardEnd } from '@domino/engine';
 	import Tile from './Tile.svelte';
 
 	let {

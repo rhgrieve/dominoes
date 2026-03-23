@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { gameStore, type AIPlayEvent } from '$lib/stores/game-store';
-	import { getValidMoves } from '$lib/engine/moves';
+	import { getValidMoves } from '@domino/engine';
 	import { getHint, type HintResult } from '$lib/ai/hard';
 	import { initSounds, startMusic, stopMusic } from '$lib/sounds';
-	import type { Domino, BoardEnd, GameConfig, PlayMove } from '$lib/engine/types';
+	import type { Domino, BoardEnd, GameConfig, PlayMove } from '@domino/engine';
 
 	import Menu from '$lib/components/Menu.svelte';
 	import SettingsModal from '$lib/components/SettingsModal.svelte';

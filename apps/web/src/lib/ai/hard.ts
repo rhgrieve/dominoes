@@ -1,6 +1,5 @@
-import type { GameState, Move, PlayMove, Domino } from '$lib/engine/types';
-import { getValidMoves } from '$lib/engine/moves';
-import { DOUBLE_SIX_SET } from '$lib/engine/types';
+import type { GameState, Move, PlayMove, Domino } from '@domino/engine';
+import { getValidMoves, DOUBLE_SIX_SET } from '@domino/engine';
 
 export interface HintResult {
 	move: PlayMove;

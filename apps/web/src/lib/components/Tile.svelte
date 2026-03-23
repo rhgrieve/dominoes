@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Domino } from '$lib/engine/types';
+	import type { Domino } from '@domino/engine';
 
 	let {
 		domino = null,
