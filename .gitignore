@@ -2,6 +2,7 @@ node_modules/
 .superpowers/
 dist/
 .svelte-kit/
+build/
 .env
 
 # Output
@@ -9,7 +10,6 @@ dist/
 .vercel
 .netlify
 .wrangler
-/build
 
 # OS
 .DS_Store
