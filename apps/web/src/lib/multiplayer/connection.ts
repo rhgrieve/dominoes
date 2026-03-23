@@ -20,9 +20,12 @@ export function getConnection(): DbConnection | null {
   return connection;
 }
 
+const DEFAULT_HOST = import.meta.env.VITE_SPACETIMEDB_HOST ?? 'ws://localhost:3000';
+const DEFAULT_DB = import.meta.env.VITE_SPACETIMEDB_DB_NAME ?? 'domino-game';
+
 export async function connect(
-  host: string = 'ws://localhost:3000',
-  dbName: string = 'domino-game'
+  host: string = DEFAULT_HOST,
+  dbName: string = DEFAULT_DB
 ): Promise<DbConnection> {
   if (connection) return connection;
 
