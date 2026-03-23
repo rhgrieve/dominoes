@@ -97,7 +97,16 @@
 					bind:value={playerConfigs[i].name}
 					placeholder="Player {i + 1}"
 				/>
-				<select class="type-select" bind:value={playerConfigs[i].type}>
+				<select class="type-select" bind:value={playerConfigs[i].type} onchange={(e) => {
+					const newType = e.currentTarget.value;
+					const defaultHumanNames = ['You', 'Player 2', 'Player 3', 'Player 4'];
+					const defaultBotNames = ['Bot 1', 'Bot 2', 'Bot 3', 'Bot 4'];
+					const currentName = playerConfigs[i].name;
+					const isDefaultName = defaultHumanNames.includes(currentName) || defaultBotNames.includes(currentName);
+					if (isDefaultName) {
+						playerConfigs[i].name = newType === 'ai' ? defaultBotNames[i] : defaultHumanNames[i];
+					}
+				}}>
 					<option value="human">Human</option>
 					<option value="ai">AI</option>
 				</select>

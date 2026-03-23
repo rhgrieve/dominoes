@@ -1,6 +1,7 @@
-import { writable, get } from 'svelte/store';
+import { writable } from 'svelte/store';
 import type { GameState, GameConfig, Move, PlayMove } from '$lib/engine/types';
 import { createGame, playMove, startNextRound } from '$lib/engine/game';
+import { getPlayMoves } from '$lib/engine/moves';
 import { isGameOver } from '$lib/engine/scoring';
 import { getAIMove } from '$lib/ai/ai';
 import { playPlaceSound } from '$lib/sounds';
@@ -14,14 +15,18 @@ export interface AIPlayEvent {
 function createGameStore() {
 	const state = writable<GameState | null>(null);
 	const pendingAIMove = writable<AIPlayEvent | null>(null);
+	let currentState: GameState | null = null;
+
+	// Keep a local copy in sync for async operations
+	state.subscribe((s) => { currentState = s; });
 
 	function startGame(config: GameConfig) {
 		const gameState = createGame(config);
 		state.set(gameState);
-		maybePlayAI(gameState);
+		scheduleAI();
 	}
 
-	function applyMove(move: Move) {
+	function applyMoveToStore(move: Move) {
 		if (move.type === 'play') {
 			playPlaceSound();
 		}
@@ -45,57 +50,69 @@ function createGameStore() {
 				}
 			}
 
-			if (newState.phase === 'playing') {
-				maybePlayAI(newState);
-			}
-
 			return newState;
 		});
 	}
 
 	function makeMove(move: Move) {
-		applyMove(move);
+		applyMoveToStore(move);
+		// After human move (or human draw), check if AI should go
+		scheduleAI();
 	}
 
-	async function maybePlayAI(gameState: GameState) {
-		const currentPlayer = gameState.players[gameState.currentPlayerIndex];
-		if (currentPlayer.type !== 'ai' || gameState.phase !== 'playing') return;
+	function scheduleAI() {
+		// Use setTimeout to break out of any synchronous update chain
+		setTimeout(() => maybePlayAI(), 0);
+	}
 
-		const { move, stateAfterDraws } = await getAIMove(
-			gameState,
-			gameState.currentPlayerIndex,
-			currentPlayer.difficulty!
+	async function maybePlayAI() {
+		if (!currentState || currentState.phase !== 'playing') return;
+
+		const player = currentState.players[currentState.currentPlayerIndex];
+		if (player.type !== 'ai') return;
+
+		const playerIndex = currentState.currentPlayerIndex;
+
+		// In draw mode: draw tiles until AI can play (or boneyard empty)
+		let drewCount = 0;
+		if (currentState.variant === 'draw') {
+			while (currentState && currentState.phase === 'playing') {
+				const plays = getPlayMoves(currentState, playerIndex);
+				if (plays.length > 0 || currentState.boneyard.length === 0) break;
+				// Apply draw to the real store state
+				applyMoveToStore({ type: 'draw' });
+				drewCount++;
+			}
+		}
+
+		if (!currentState || currentState.phase !== 'playing') return;
+
+		// Now get the AI's play/pass decision
+		const move = await getAIMove(
+			currentState,
+			playerIndex,
+			player.difficulty!
 		);
 
-		// Count how many tiles AI drew
-		const drewCount = stateAfterDraws.players[gameState.currentPlayerIndex].hand.length
-			- gameState.players[gameState.currentPlayerIndex].hand.length;
-
+		// Animate if it's a play move
 		if (move.type === 'play') {
-			pendingAIMove.set({
-				playerIndex: gameState.currentPlayerIndex,
-				move,
-				drewCount
-			});
+			pendingAIMove.set({ playerIndex, move, drewCount });
 			await new Promise((r) => setTimeout(r, 500));
 			pendingAIMove.set(null);
 		}
 
-		// If AI drew tiles, apply the draws to our state first
-		if (drewCount > 0) {
-			state.set(stateAfterDraws);
-		}
+		applyMoveToStore(move);
 
-		applyMove(move);
+		// Check if next player is also AI
+		scheduleAI();
 	}
 
 	function nextRound() {
 		state.update((s) => {
 			if (!s) return s;
-			const newState = startNextRound(s);
-			maybePlayAI(newState);
-			return newState;
+			return startNextRound(s);
 		});
+		scheduleAI();
 	}
 
 	function resetToMenu() {
