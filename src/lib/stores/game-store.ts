@@ -3,6 +3,7 @@ import type { GameState, GameConfig, Move, PlayMove } from '$lib/engine/types';
 import { createGame, playMove, startNextRound } from '$lib/engine/game';
 import { isGameOver } from '$lib/engine/scoring';
 import { getAIMove } from '$lib/ai/ai';
+import { playPlaceSound } from '$lib/sounds';
 
 export interface AIPlayEvent {
 	playerIndex: number;
@@ -20,6 +21,10 @@ function createGameStore() {
 	}
 
 	function applyMove(move: Move) {
+		if (move.type === 'play') {
+			playPlaceSound();
+		}
+
 		state.update((s) => {
 			if (!s || s.phase !== 'playing') return s;
 
