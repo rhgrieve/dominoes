@@ -57,9 +57,9 @@ export function subscribeToRoom(conn: DbConnection, code: string) {
     })
     .subscribe([
       tables.room,
-      tables.roomPlayer,
-      tables.gameState,
-      tables.gameEvent,
+      tables.room_player,
+      tables.game_state,
+      tables.game_event,
     ]);
 
   // Table change callbacks
@@ -67,24 +67,24 @@ export function subscribeToRoom(conn: DbConnection, code: string) {
     syncRoomState(conn, code);
   });
 
-  conn.db.roomPlayer.onInsert((_ctx, _row) => {
+  conn.db.room_player.onInsert((_ctx, _row) => {
     syncRoomState(conn, code);
   });
-  conn.db.roomPlayer.onUpdate((_ctx, _old, _new) => {
+  conn.db.room_player.onUpdate((_ctx, _old, _new) => {
     syncRoomState(conn, code);
   });
-  conn.db.roomPlayer.onDelete((_ctx, _row) => {
+  conn.db.room_player.onDelete((_ctx, _row) => {
     syncRoomState(conn, code);
   });
 
-  conn.db.gameState.onInsert((_ctx, row) => {
+  conn.db.game_state.onInsert((_ctx, row) => {
     if (row.roomCode === code) syncGameState(row);
   });
-  conn.db.gameState.onUpdate((_ctx, _old, row) => {
+  conn.db.game_state.onUpdate((_ctx, _old, row) => {
     if (row.roomCode === code) syncGameState(row);
   });
 
-  conn.db.gameEvent.onInsert((_ctx, row) => {
+  conn.db.game_event.onInsert((_ctx, row) => {
     if (row.roomCode === code && row.seq > lastEventSeq) {
       lastEventSeq = row.seq;
       handleGameEvent(row);
@@ -110,7 +110,7 @@ function syncRoomState(conn: DbConnection, code: string) {
 
   // Collect players for this room
   const players: RoomPlayer[] = [];
-  for (const rp of conn.db.roomPlayer.iter()) {
+  for (const rp of conn.db.room_player.iter()) {
     if (rp.roomCode === code) {
       players.push({
         id: rp.id,

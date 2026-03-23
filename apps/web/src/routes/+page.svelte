@@ -19,6 +19,7 @@
 		cleanup as mpCleanup,
 	} from '$lib/stores/multiplayer-store';
 	import { connect, disconnect, connectionState, playerIdentity } from '$lib/multiplayer/connection';
+	import { tables } from '$lib/multiplayer/bindings';
 	import { getValidMoves } from '@domino/engine';
 	import { getHint, type HintResult } from '$lib/ai/hard';
 	import { initSounds, startMusic, stopMusic } from '$lib/sounds';
@@ -381,26 +382,24 @@
 		turnTimer: number; maxPlayers: number; hostName: string;
 	}) {
 		try {
-			createRoom(config.variant, config.mode, config.targetScore, config.turnTimer, config.maxPlayers, config.hostName);
-			// Listen for the room code from the reducer callback
-			// We need to wait for the room to appear; use a subscription watcher
-			const unsub = currentRoomCode.subscribe((code) => {
-				if (code) {
-					unsub();
-					mode = 'lobby';
-				}
-			});
-			// Subscribe after a short delay to let the reducer fire
-			// Actually, we need to subscribe to the room once we know the code.
-			// The reducer will set the room code via an onInsert callback.
-			// Let's set up the subscription on the room table insert.
-			const conn = (await connect());
-			conn.db.room.onInsert((_ctx, row) => {
+			// Ensure connected first
+			const conn = await connect();
+
+			// Set up listener for the room insert BEFORE calling the reducer
+			conn.db.room.onInsert((_ctx: any, row: any) => {
 				const code = row.code;
 				currentRoomCode.set(code);
 				subscribeToRoom(conn, code);
 				mode = 'lobby';
 			});
+
+			// Subscribe to all tables so we receive inserts
+			conn.subscriptionBuilder()
+				.onApplied(() => {
+					// Tables synced — now call the reducer
+					createRoom(config.variant, config.mode, config.targetScore, config.turnTimer, config.maxPlayers, config.hostName);
+				})
+				.subscribe([tables.room, tables.roomPlayer, tables.gameState, tables.gameEvent]);
 		} catch (err) {
 			console.error('Failed to create room:', err);
 		}
@@ -409,9 +408,13 @@
 	async function handleJoinRoom(code: string, name: string) {
 		try {
 			const conn = await connect();
-			joinRoom(code, name);
+
+			// Subscribe and set up room state tracking first
 			subscribeToRoom(conn, code);
 			currentRoomCode.set(code);
+
+			// Then call the join reducer
+			joinRoom(code, name);
 			mode = 'lobby';
 		} catch (err) {
 			console.error('Failed to join room:', err);
